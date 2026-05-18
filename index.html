@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PixelArt 拼豆生成器</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <div class="hero-copy-block">
+          <p class="eyebrow">PixelArt / Fuse Bead Studio</p>
+          <h1>拼豆图纸生成器</h1>
+          <p class="hero-copy">
+            上传任意图片，自动生成可编辑像素图、拼豆图纸与材料统计。界面偏像素工作台风格，但保留清晰实用的操作节奏。
+          </p>
+        </div>
+        <div class="hero-tags">
+          <span class="hero-chip">透明 PNG 支持</span>
+          <span class="hero-chip">主体识别</span>
+          <span class="hero-chip">图纸导出</span>
+        </div>
+      </header>
+
+      <div class="workspace workspace-three">
+        <aside class="sidebar sidebar-left">
+          <section class="panel panel-pixel">
+            <div class="panel-head">
+              <h2>参数</h2>
+              <span class="meta-pill">左侧控制区</span>
+            </div>
+
+            <label class="field">
+              <span>上传图片</span>
+              <input id="imageUpload" type="file" accept="image/*" />
+            </label>
+
+            <label class="field">
+              <span>拼豆体系</span>
+              <select id="paletteSelect"></select>
+            </label>
+
+            <div class="grid-row two-col">
+              <label class="field">
+                <span>宽度（颗）</span>
+                <input id="colsInput" type="number" min="8" max="256" value="64" />
+              </label>
+              <label class="field">
+                <span>高度（颗）</span>
+                <input id="rowsInput" type="number" min="8" max="256" value="64" />
+              </label>
+            </div>
+
+            <div class="grid-row two-col">
+              <label class="field">
+                <span>最多色数</span>
+                <input id="maxColorsInput" type="number" min="2" max="64" value="18" />
+              </label>
+              <label class="field">
+                <span>单板颗数</span>
+                <input id="boardSizeInput" type="number" min="8" max="128" value="29" />
+              </label>
+            </div>
+
+            <div class="toggle-list">
+              <label class="checkbox">
+                <input id="lockAspect" type="checkbox" checked />
+                <span>保持原图比例</span>
+              </label>
+              <label class="checkbox">
+                <input id="subjectToggle" type="checkbox" checked />
+                <span>主体识别并去背景</span>
+              </label>
+              <label class="checkbox">
+                <input id="ditherToggle" type="checkbox" checked />
+                <span>启用抖动量化</span>
+              </label>
+              <label class="checkbox">
+                <input id="gridToggle" type="checkbox" checked />
+                <span>显示网格线</span>
+              </label>
+            </div>
+
+            <div class="button-stack">
+              <button id="generateBtn" class="btn btn-primary" type="button">生成像素图</button>
+              <button id="resetBtn" class="btn btn-secondary" type="button">按当前参数重置</button>
+            </div>
+          </section>
+
+          <section class="panel panel-pixel">
+            <div class="panel-head">
+              <h2>导出</h2>
+              <span class="meta-pill">输出区</span>
+            </div>
+
+            <div class="button-stack">
+              <button id="refreshSheetBtn" class="btn btn-secondary" type="button">更新图纸</button>
+              <button id="exportBtn" class="btn btn-secondary" type="button">导出图纸 PNG</button>
+              <button id="printBtn" class="btn btn-secondary" type="button">打印 / 另存 PDF</button>
+            </div>
+
+            <p class="muted">
+              图纸会保留画幅比例，透明区作为空格显示，不统计拼豆数量。
+            </p>
+          </section>
+
+          <section class="panel panel-pixel">
+            <div class="panel-head">
+              <h2>品牌策略</h2>
+              <span class="meta-pill">方案备注</span>
+            </div>
+            <div id="marketOverview" class="market-overview"></div>
+          </section>
+        </aside>
+
+        <main class="studio studio-center">
+          <section class="panel panel-pixel preview-panel">
+            <div class="panel-head">
+              <h2>原图预览</h2>
+              <span id="sourceMeta" class="meta-pill">未上传</span>
+            </div>
+            <div class="image-stage">
+              <img id="sourcePreviewImage" alt="原图预览" />
+              <div id="sourcePlaceholder" class="empty-state">
+                <strong>先上传一张图</strong>
+                <span>建议先从 32 到 96 颗宽度试起。</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel panel-pixel editor-panel">
+            <div class="panel-head">
+              <h2>像素预览</h2>
+              <span class="meta-pill">左键上色 / 右键吸色</span>
+            </div>
+            <div class="canvas-stage editor-stage">
+              <canvas id="pixelCanvas" width="960" height="640"></canvas>
+            </div>
+          </section>
+
+          <section class="panel panel-pixel sheet-panel">
+            <div class="panel-head">
+              <h2>图纸预览</h2>
+              <span class="meta-pill">打印视图</span>
+            </div>
+            <div class="canvas-stage pattern-stage">
+              <canvas id="patternCanvas" width="1200" height="1600"></canvas>
+            </div>
+          </section>
+        </main>
+
+        <aside class="sidebar sidebar-right">
+          <section class="panel panel-pixel stats-panel">
+            <div class="panel-head">
+              <h2>数据概览</h2>
+              <span class="meta-pill">右侧统计区</span>
+            </div>
+
+            <div class="big-stat">
+              <span>总豆数</span>
+              <strong id="heroBeadCount">0</strong>
+              <small id="heroBeadMeta">等待生成</small>
+            </div>
+
+            <div id="editorSummary" class="summary-strip summary-strip-right"></div>
+          </section>
+
+          <section class="panel panel-pixel palette-panel">
+            <div class="panel-head">
+              <h2>当前选色</h2>
+              <span id="paletteMeta" class="meta-pill">未选择</span>
+            </div>
+            <div id="selectedColorCard" class="selected-color-card"></div>
+          </section>
+
+          <section class="panel panel-pixel material-panel">
+            <div class="panel-head">
+              <h2>颜色明细</h2>
+              <span id="usageMeta" class="meta-pill">0 种</span>
+            </div>
+            <div id="usageList" class="usage-list"></div>
+          </section>
+
+          <section class="panel panel-pixel swatch-panel">
+            <div class="panel-head">
+              <h2>调色盘</h2>
+              <span class="meta-pill">点击切换笔刷</span>
+            </div>
+            <div id="paletteSwatches" class="palette-swatch-grid"></div>
+          </section>
+        </aside>
+      </div>
+    </div>
+
+    <script src="./palettes.js" defer></script>
+    <script src="./app.js" defer></script>
+  </body>
+</html>
